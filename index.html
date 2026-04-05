@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfólio Ronald Imóveis - Cabedelo PB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    .card-hover { transition: all 0.3s; }
+    .card-hover:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+  <div class="max-w-7xl mx-auto p-6">
+    <div class="flex justify-between items-center mb-8">
+      <div>
+        <h1 class="text-4xl font-bold text-blue-900">Ronald Imóveis</h1>
+        <p class="text-lg text-blue-700">Cabedelo • Paraíba • Imóveis com vista pro mar</p>
+      </div>
+      <a href="https://wa.me/5583999999999" target="_blank" 
+         class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-full flex items-center gap-2 font-medium">
+        <i class="fab fa-whatsapp"></i> Falar no WhatsApp
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <!-- FILTROS -->
+      <div class="lg:col-span-1 bg-white rounded-3xl shadow p-6 h-fit sticky top-6">
+        <h2 class="text-xl font-semibold mb-6 flex items-center gap-2"><i class="fas fa-sliders-h"></i> Filtros</h2>
+        
+        <!-- Busca -->
+        <input id="search" type="text" placeholder="Buscar por título ou descrição..." 
+               class="w-full p-3 border rounded-2xl mb-6 focus:outline-none focus:border-blue-500">
+
+        <!-- Bairro -->
+        <div class="mb-6">
+          <p class="font-medium mb-3">Bairro</p>
+          <div id="bairro-filters" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Tipo -->
+        <div class="mb-6">
+          <p class="font-medium mb-3">Tipo</p>
+          <div class="flex gap-3">
+            <label class="flex items-center gap-2"><input type="checkbox" value="apartamento" class="tipo-check"> Apartamento</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="flat" class="tipo-check"> Flat</label>
+          </div>
+        </div>
+
+        <!-- Quartos -->
+        <div class="mb-6">
+          <p class="font-medium mb-2">Quartos (mínimo)</p>
+          <input type="range" id="quartos" min="1" max="5" value="1" class="w-full accent-blue-600">
+          <div class="flex justify-between text-sm"><span>1</span><span id="quartos-val">1+</span></span></div>
+        </div>
+
+        <!-- Preço -->
+        <div class="mb-6">
+          <p class="font-medium mb-2">Preço máximo</p>
+          <input type="range" id="preco" min="150000" max="1500000" step="50000" value="1500000" class="w-full accent-blue-600">
+          <div class="text-right font-medium" id="preco-val">R$ 1.500.000</div>
+        </div>
+
+        <!-- Distância da praia -->
+        <div>
+          <p class="font-medium mb-2">Distância máxima da praia</p>
+          <input type="range" id="distancia" min="0" max="800" step="50" value="800" class="w-full accent-blue-600">
+          <div class="text-right font-medium" id="dist-val">800 metros</div>
+        </div>
+      </div>
+
+      <!-- LISTAGEM -->
+      <div class="lg:col-span-3">
+        <div id="resultados" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        <p id="contagem" class="text-center text-gray-500 mt-6"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const imoveis = [
+      { id:1, titulo:"Flat moderno frente ao mar", bairro:"Intermares", tipo:"flat", quartos:2, preco:680000, distancia:30, imagem:"https://picsum.photos/id/1015/600/400", descricao:"Flat com vista eterna para o mar!" },
+      { id:2, titulo:"Apartamento 3 quartos em Camboinha", bairro:"Camboinha", tipo:"apartamento", quartos:3, preco:450000, distancia:120, imagem:"https://picsum.photos/id/201/600/400", descricao:"Perto de tudo e com piscina." },
+      { id:3, titulo:"Flat luxo Areia Dourada", bairro:"Areia Dourada", tipo:"flat", quartos:1, preco:320000, distancia:50, imagem:"https://picsum.photos/id/251/600/400", descricao:"Ideal para investimento." },
+      { id:4, titulo:"Apartamento cobertura Ponta de Matos", bairro:"Ponta de Matos", tipo:"apartamento", quartos:4, preco:950000, distancia:80, imagem:"https://picsum.photos/id/301/600/400", descricao:"Terraco gourmet com churrasqueira." },
+      { id:5, titulo:"Flat compacto no Centro", bairro:"Centro", tipo:"flat", quartos:2, preco:280000, distancia:450, imagem:"https://picsum.photos/id/401/600/400", descricao:"Ótimo custo-benefício." },
+      { id:6, titulo:"Apartamento 2 quartos Intermares", bairro:"Intermares", tipo:"apartamento", quartos:2, preco:520000, distancia:15, imagem:"https://picsum.photos/id/451/600/400", descricao:"Frente mar praticamente." }
+    ];
+
+    let bairrosSelecionados = [];
+
+    function renderBairros() {
+      const uniqueBairros = [...new Set(imoveis.map(i => i.bairro))];
+      const container = document.getElementById('bairro-filters');
+      container.innerHTML = uniqueBairros.map(b => `
+        <label class="px-4 py-2 bg-gray-100 hover:bg-blue-100 rounded-3xl cursor-pointer flex items-center gap-2 text-sm">
+          <input type="checkbox" value="${b}" class="bairro-check"> ${b}
+        </label>
+      `).join('');
+    }
+
+    function filtrarImoveis() {
+      const search = document.getElementById('search').value.toLowerCase();
+      const quartosMin = parseInt(document.getElementById('quartos').value);
+      const precoMax = parseInt(document.getElementById('preco').value);
+      const distMax = parseInt(document.getElementById('distancia').value);
+      
+      const tiposSelecionados = Array.from(document.querySelectorAll('.tipo-check:checked')).map(el => el.value);
+
+      const filtrados = imoveis.filter(imovel => {
+        const matchSearch = !search || imovel.titulo.toLowerCase().includes(search) || imovel.descricao.toLowerCase().includes(search);
+        const matchBairro = bairrosSelecionados.length === 0 || bairrosSelecionados.includes(imovel.bairro);
+        const matchTipo = tiposSelecionados.length === 0 || tiposSelecionados.includes(imovel.tipo);
+        const matchQuartos = imovel.quartos >= quartosMin;
+        const matchPreco = imovel.preco <= precoMax;
+        const matchDist = imovel.distancia <= distMax;
+
+        return matchSearch && matchBairro && matchTipo && matchQuartos && matchPreco && matchDist;
+      });
+
+      renderCards(filtrados);
+    }
+
+    function renderCards(lista) {
+      const container = document.getElementById('resultados');
+      container.innerHTML = lista.map(im => `
+        <div class="bg-white rounded-3xl overflow-hidden card-hover shadow">
+          <img src="${im.imagem}" alt="${im.titulo}" class="w-full h-48 object-cover">
+          <div class="p-6">
+            <div class="flex justify-between items-start">
+              <h3 class="font-semibold text-xl">${im.titulo}</h3>
+              <p class="text-2xl font-bold text-blue-700">R$ ${(im.preco/1000).toFixed(0)}k</p>
+            </div>
+            <p class="text-gray-500">${im.bairro} • ${im.quartos} quartos • ${im.tipo}</p>
+            <p class="text-sm text-green-600 mt-1">${im.distancia} metros da praia</p>
+            <p class="text-gray-600 mt-3 line-clamp-2">${im.descricao}</p>
+            <button onclick="window.open('https://wa.me/5583999999999?text=Olá!%20Quero%20saber%20mais%20sobre%20${encodeURIComponent(im.titulo)}', '_blank')" 
+                    class="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-medium">
+              Ver detalhes no WhatsApp
+            </button>
+          </div>
+        </div>
+      `).join('') || `<p class="col-span-2 text-center py-12 text-gray-400">Nenhum imóvel encontrado com esses filtros 😔</p>`;
+      
+      document.getElementById('contagem').textContent = `${lista.length} imóveis encontrados`;
+    }
+
+    // Event listeners
+    function init() {
+      renderBairros();
+      renderCards(imoveis);
+
+      document.getElementById('search').addEventListener('input', filtrarImoveis);
+      document.getElementById('quartos').addEventListener('input', (e) => {
+        document.getElementById('quartos-val').textContent = e.target.value + '+';
+        filtrarImoveis();
+      });
+      document.getElementById('preco').addEventListener('input', (e) => {
+        document.getElementById('preco-val').textContent = 'R$ ' + Number(e.target.value).toLocaleString('pt-BR');
+        filtrarImoveis();
+      });
+      document.getElementById('distancia').addEventListener('input', (e) => {
+        document.getElementById('dist-val').textContent = e.target.value + ' metros';
+        filtrarImoveis();
+      });
+
+      // Checkboxes bairro
+      document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('bairro-check')) {
+          bairrosSelecionados = Array.from(document.querySelectorAll('.bairro-check:checked')).map(el => el.value);
+          filtrarImoveis();
+        }
+        if (e.target.classList.contains('tipo-check')) filtrarImoveis();
+      });
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
